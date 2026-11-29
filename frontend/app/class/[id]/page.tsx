@@ -61,6 +61,7 @@ const markdownToHtml = (raw: string) => {
   const lines = escapeHtml(raw).split(/\r?\n/);
   const htmlParts: string[] = [];
   let inList = false;
+  let skipUntil = -1;
 
   const closeList = () => {
     if (inList) {
@@ -69,7 +70,10 @@ const markdownToHtml = (raw: string) => {
     }
   };
 
-  lines.forEach((line) => {
+  lines.forEach((line, idx) => {
+    if (idx <= skipUntil) {
+      return;
+    }
     if (/^###\s+/.test(line)) {
       closeList();
       htmlParts.push(
@@ -88,13 +92,13 @@ const markdownToHtml = (raw: string) => {
     } else if (/^```/.test(line)) {
       closeList();
       const codeLines: string[] = [];
-      let i = lines.indexOf(line) + 1;
+      let i = idx + 1;
       while (i < lines.length && !/^```/.test(lines[i])) {
         codeLines.push(lines[i]);
         i += 1;
       }
       htmlParts.push(`<pre><code>${codeLines.join("\n")}</code></pre>`);
-      lines.splice(lines.indexOf(line), i - lines.indexOf(line) + 1);
+      skipUntil = i;
     } else if (/^\-\s+/.test(line)) {
       if (!inList) {
         inList = true;
