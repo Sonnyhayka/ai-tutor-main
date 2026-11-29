@@ -5,6 +5,7 @@ This module provides data access layer for tutor message operations.
 
 from cryptography.fernet import InvalidToken
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.encrypt import decrypt_message, encrypt_message
 from app.models.chat_message import ChatMessage
@@ -33,7 +34,7 @@ class ChatMessageRepository:
         )
         if message:
             try:
-                message.message = decrypt_message(message.message)  # type: ignore[assignment]
+                set_committed_value(message, "message", decrypt_message(message.message))
             except InvalidToken:
                 pass
         return message
@@ -56,11 +57,12 @@ class ChatMessageRepository:
         messages = (
             db.query(ChatMessage)
             .filter(ChatMessage.tutor_session_id == tutor_session_id)
+            .order_by(ChatMessage.id)
             .all()
         )
         for message in messages:
             try:
-                message.message = decrypt_message(message.message)  # type: ignore[assignment]
+                set_committed_value(message, "message", decrypt_message(message.message))
             except InvalidToken:
                 pass
         return messages
@@ -94,7 +96,7 @@ class ChatMessageRepository:
         db.commit()
         db.refresh(db_message)
         try:
-            db_message.message = decrypt_message(db_message.message)  # type: ignore[assignment]
+            set_committed_value(db_message, "message", decrypt_message(db_message.message))
         except InvalidToken:
             pass
         return db_message
@@ -116,7 +118,7 @@ class ChatMessageRepository:
         db.commit()
         db.refresh(db_message)
         try:
-            db_message.message = decrypt_message(db_message.message)  # type: ignore[assignment]
+            set_committed_value(db_message, "message", decrypt_message(db_message.message))
         except InvalidToken:
             pass
         return db_message
@@ -147,7 +149,7 @@ class ChatMessageRepository:
         messages = db.query(ChatMessage).filter(ChatMessage.user_id == user_id).all()
         for message in messages:
             try:
-                message.message = decrypt_message(message.message)  # type: ignore[assignment]
+                set_committed_value(message, "message", decrypt_message(message.message))
             except InvalidToken:
                 pass
         return messages

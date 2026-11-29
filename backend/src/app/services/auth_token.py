@@ -31,14 +31,15 @@ class AuthTokenService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="User has no stored tokens",
             )
-        expiry = datetime.fromisoformat(user.auth_token.expiry)
-        expiry = expiry.replace(tzinfo=UTC)
+        expiry = None
+        if user.auth_token.expiry:
+            expiry = datetime.fromisoformat(user.auth_token.expiry)
+            expiry = expiry.replace(tzinfo=UTC)
 
         if expiry and expiry < datetime.now(UTC):
             new_creds = refresh_credentials(decrypt_key(user.auth_token.refresh_token))  # pyright: ignore[reportAttributeAccessIssue]
             AuthTokenService.update_auth_token(db, user_id, new_creds)
             user = UserRepository.get_by_id(db, user_id)
-            return user.auth_token  # pyright: ignore[reportOptionalMemberAccess]
         return AuthToken(
             id=user.auth_token.id,
             access_token=decrypt_key(user.auth_token.access_token),

@@ -60,10 +60,11 @@ class GoogleDriveClient:
     def search_files(self, query: str, page_size: int = 10) -> SearchResult | dict:
         """Search for files in Google Drive."""
         try:
+            escaped = query.replace("\\", "\\\\").replace("'", "\\'")
             results = (
                 self.service.files()  # pyright: ignore[reportAttributeAccessIssue]
                 .list(
-                    q=f"name contains '{query}'",
+                    q=f"name contains '{escaped}'",
                     pageSize=page_size,
                     fields="nextPageToken, files(id, name, mimeType, webViewLink)",
                 )

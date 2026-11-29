@@ -110,7 +110,8 @@ class VideoGenerationService:
         final = CompositeVideoClip([video, caption])
 
         if output_filename:
-            output_filename = f"{userid}_{safe_filename(output_filename, f'video_{uuid.uuid4().hex}.mp4')}"
+            stem = Path(safe_filename(output_filename, "video.mp4")).stem
+            output_filename = f"{userid}_{stem}_{uuid.uuid4().hex}.mp4"
         else:
             output_filename = f"{userid}_video_{uuid.uuid4().hex}.mp4"
 
@@ -161,13 +162,14 @@ class VideoGenerationService:
 
         return videos
 
-    def cleanup_old_videos(self, max_age_hours: int = 24) -> None:
+    def cleanup_old_videos(self, max_age_hours: int = 24, userid: int | None = None) -> None:
         """Clean up old generated videos."""
 
         current_time = time.time()
         max_age_seconds = max_age_hours * 3600
 
-        for video_file in self.outputs_dir.glob("*.mp4"):
+        pattern = "*.mp4" if userid is None else f"{userid}_*.mp4"
+        for video_file in self.outputs_dir.glob(pattern):
             if current_time - video_file.stat().st_mtime > max_age_seconds:
                 video_file.unlink()
 
