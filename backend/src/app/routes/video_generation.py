@@ -131,5 +131,5 @@ async def cleanup_videos(
     if current_user.id is None:
         raise HTTPException(status_code=400, detail="Invalid user id")
     service = VideoGenerationService()
-    service.cleanup_old_videos()
+    service.cleanup_old_videos(userid=current_user.id)
     return {"message": "Cleanup completed"}

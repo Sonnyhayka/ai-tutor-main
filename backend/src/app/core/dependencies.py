@@ -86,6 +86,5 @@ def get_current_user_oauth_token(
     auth_token = AuthTokenService.get_auth_token(db, user_id=user.id)  # pyright: ignore[reportArgumentType]
     if auth_token is None:
         raise credentials_exception
-    user.auth_token = auth_token
 
     return auth_token

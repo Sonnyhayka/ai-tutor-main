@@ -104,7 +104,7 @@ def get_google_email(access_token: str) -> str:
             timeout=5,
         )
     except requests.Timeout:
-        return "Google API request timed out"
+        return ""
     r.raise_for_status()
     data = r.json()
     return data.get("email")

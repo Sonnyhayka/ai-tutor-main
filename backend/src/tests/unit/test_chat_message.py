@@ -1,6 +1,10 @@
 """Unit tests for chat message repository operations."""
 
 import unittest
+from unittest.mock import patch
+
+from cryptography.fernet import Fernet
+from sqlalchemy import text
 
 from app.core.auth import get_password_hash
 from app.models.chat_message import ChatMessageSenderType
@@ -156,6 +160,48 @@ class TestChatMessageRepository(BaseTestCase):
         )
 
         assert retrieved_message is None
+
+    def test_chat_message_reads_do_not_store_plaintext(self) -> None:
+        with patch("app.core.encrypt.fernet", Fernet(Fernet.generate_key())):
+            message_data = ChatMessageCreate(
+                role=ChatMessageSenderType.user,
+                message="Secret plaintext",
+                tutor_session_id=self.session.id,
+            )
+            created = ChatMessageRepository.create(
+                self.db_session,
+                message_data,
+                self.user.id,
+            )
+            assert created.message == "Secret plaintext"
+            messages = ChatMessageRepository.get_all_messages_by_tutor_session_id(
+                self.db_session,
+                self.session.id,
+            )
+            assert messages[0].message == "Secret plaintext"
+            self.db_session.commit()
+            stored = self.db_session.execute(
+                text("SELECT message FROM chat_messages WHERE id = :id"),
+                {"id": created.id},
+            ).scalar_one()
+            assert stored != "Secret plaintext"
+
+    def test_chat_messages_by_session_are_ordered(self) -> None:
+        for body in ("first", "second", "third"):
+            ChatMessageRepository.create(
+                self.db_session,
+                ChatMessageCreate(
+                    role=ChatMessageSenderType.user,
+                    message=body,
+                    tutor_session_id=self.session.id,
+                ),
+                self.user.id,
+            )
+        messages = ChatMessageRepository.get_all_messages_by_tutor_session_id(
+            self.db_session,
+            self.session.id,
+        )
+        assert [m.message for m in messages] == ["first", "second", "third"]
 
 
 if __name__ == "__main__":

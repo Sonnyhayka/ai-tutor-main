@@ -1,3 +1,6 @@
+import logging
+import secrets
+
 from dotenv import load_dotenv
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -99,6 +102,11 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def require_secure_production_settings(self) -> "Settings":
         if self.environment.lower() != "production":
+            if not self.secret_key:
+                logging.getLogger(__name__).warning(
+                    "SECRET_KEY is not set; using a random key for this process.",
+                )
+                self.secret_key = secrets.token_urlsafe(32)
             return self
 
         required_fields = (

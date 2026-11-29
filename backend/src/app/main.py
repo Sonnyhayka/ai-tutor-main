@@ -23,6 +23,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 static_dir = Path(__file__).resolve().parent.parent.parent / "assets"
+static_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/assets", StaticFiles(directory=static_dir), name="assets")
 
 
