@@ -1,48 +1,12 @@
 # AI Tutor Assistant
 
-AI Tutor Assistant is a learning platform prototype for organizing courses, connecting study materials, asking AI assisted questions, and generating short educational videos from course content.
+A study app. You make a class, link your Google Drive docs to it, and chat with an AI tutor that answers from those docs. It can also turn a doc into a short voiced-over video.
 
-The project is structured as a FastAPI backend with a Next.js frontend. It includes modules for courses, files, tutoring sessions, chat messages, Google Drive integration, and video generation.
+The backend is FastAPI (in `backend/`), the frontend is Next.js (in `frontend/`), and a small MCP server reads Google Drive for the backend.
 
-The frontend ships with a built-in **demo mode** so it can be deployed and explored on its own (for example on Vercel) without a backend or any credentials. See [Demo Mode](#demo-mode) and [Deploy to Vercel](#deploy-to-vercel-frontend-showcase).
+## Try the frontend only
 
-## Technology Stack
-
-Backend: FastAPI, Python, SQLAlchemy, Gemini, OpenAI, ElevenLabs
-
-Frontend: Next.js, TypeScript, Tailwind CSS, React Context
-
-Infrastructure: Docker, GitHub Actions
-
-## Local Development
-
-### Prerequisites
-
-1. Python 3.11 or newer
-2. Node.js 20 or newer
-3. uv
-4. Docker, optional
-
-### Backend
-
-```bash
-cd backend
-uv sync
-uv run uvicorn app.main:app --reload --app-dir src --host localhost --port 3000
-```
-
-### MCP Server
-
-Run this in a separate terminal.
-
-```bash
-cd backend
-PYTHONPATH=src uv run python -m app.mcp.server.main
-```
-
-### Frontend
-
-Run this in a separate terminal.
+If `NEXT_PUBLIC_API_URL` is not set, the frontend runs in demo mode with fake data. No backend or keys needed.
 
 ```bash
 cd frontend
@@ -50,88 +14,44 @@ npm install
 npm run dev -- -p 5173
 ```
 
-Application URLs:
+Open http://localhost:5173 and log in with anything. Demo data resets on refresh.
 
-1. Frontend: http://localhost:5173
-2. Backend API: http://localhost:3000
-3. API documentation: http://localhost:3000/docs
+## Run the full app
 
-## Docker
+You need Python 3.11+, Node.js 20+ and [uv](https://docs.astral.sh/uv/).
+
+Put your settings in `backend/.env`: `SECRET_KEY`, `FERNET_KEY`, the Google OAuth values (`CLIENT_ID`, `CLIENT_SECRET`, `REDIRECT_URI`), and the AI keys (`GEMINI_KEY`, `OPENAI_KEY`, `ELEVEN_KEY`). See `backend/src/app/core/settings.py` for the full list. If `SECRET_KEY` is empty in development, a random one is used and logins reset when the server restarts. With `ENVIRONMENT=production` the server refuses to start without the secrets.
+
+Start these in three terminals:
 
 ```bash
-docker-compose build
-docker-compose up -d
-docker-compose down
+cd backend && uv sync
+uv run uvicorn app.main:app --reload --app-dir src --host localhost --port 3000
 ```
 
-## Demo Mode
-
-The frontend automatically runs in demo mode whenever `NEXT_PUBLIC_API_URL` is not set. In this mode every API call is served by an in-memory mock layer (`frontend/lib/mockData.ts`) instead of the backend, so the full UI is interactive with no server, database, or API keys:
-
-1. Log in or sign up with any values to enter the app.
-2. Browse seeded classes, documents, tutor sessions, and generated videos.
-3. Create and delete classes, search a mock Google Drive, send chat messages (the tutor replies with canned responses), and generate sample videos.
-
-Demo data lives in memory and resets on a page refresh. Setting `NEXT_PUBLIC_API_URL` to a running backend disables demo mode and switches the app to live data.
-
-## Deploy to Vercel (Frontend Showcase)
-
-The Next.js frontend deploys to Vercel as a standalone demo with no environment variables.
-
-1. Push this repository to GitHub.
-2. In Vercel, import the repository and set the project **Root Directory** to `frontend`.
-3. Leave the environment variables empty. With no `NEXT_PUBLIC_API_URL`, the build runs in demo mode.
-4. Deploy. Vercel auto-detects Next.js and builds the project.
-
-To point the deployment at a real backend later, add `NEXT_PUBLIC_API_URL` in the Vercel project settings and redeploy.
-
-## Environment Variables
-
-Create a `.env` file for local development. Authentication values are intentionally left blank in this showcase version. For the frontend, `NEXT_PUBLIC_API_URL` is optional and only needed to connect to a live backend (see [Demo Mode](#demo-mode)). A `frontend/.env.example` is included as a template.
-
-```env
-ENVIRONMENT=
-DATABASE_URL=
-SECRET_KEY=
-SESSION_SECRET=
-CORS_ORIGINS=
-
-CLIENT_ID=
-CLIENT_SECRET=
-REDIRECT_URI=
-TOKEN_URI=
-PROJECT_ID=
-
-GEMINI_KEY=
-OPENAI_KEY=
-ELEVEN_KEY=
-FERNET_KEY=
-
-FRONTEND_URL=
-BACKEND_URL=
-MCP_SERVER=
-NEXT_PUBLIC_API_URL=
+```bash
+cd backend
+PYTHONPATH=src uv run python -m app.mcp.server.main
 ```
 
-## Project Structure
-
-```text
-backend/
-  src/app/api/
-  src/app/core/
-  src/app/models/
-  src/app/repository/
-  src/app/routes/
-  src/app/schemas/
-  src/app/services/
-frontend/
-  app/
-  components/
-  contexts/
-  hooks/
-  lib/
+```bash
+cd frontend
+NEXT_PUBLIC_API_URL=http://localhost:3000 npm run dev -- -p 5173
 ```
 
-## Notes
+API docs are at http://localhost:3000/docs.
 
-This repository is prepared for portfolio review. Credential values, provider identifiers, and personal authentication examples have been removed.
+Or use Docker: `docker-compose up --build` (reads the same variables from your shell or a root `.env`).
+
+## Tests
+
+```bash
+cd backend && uv sync --all-groups
+cd src && uv run python -m unittest discover -s tests -p "test_*.py"
+```
+
+Frontend checks: `npm run lint` and `npm run build` in `frontend/`.
+
+## Deploy the demo to Vercel
+
+Import the repo in Vercel, set the root directory to `frontend`, and leave the environment variables empty.
